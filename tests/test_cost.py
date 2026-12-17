@@ -40,3 +40,19 @@ def test_break_even_matches_assignment_2():
 def test_fixed_reserve_pod_hours_are_constant_all_month():
     fixed = cost.customer("ready", reference=False).loc["fixed"]
     assert fixed["pod-hours"] == pytest.approx(cost.FIXED_PODS * cost.MONTH_H)
+
+
+def test_agent_cost_uses_the_larger_share():
+    month = cost.NODE_PRICE * cost.MONTH_H
+    assert cost.node_share_month(160, 0) == pytest.approx(0.1 * month)          # CPU: 160m of 1.6 vCPU
+    assert cost.node_share_month(160, 4096) == pytest.approx(0.5 * month)       # memory: 4 of 8 GiB
+    assert 0 < cost.agent_month() < cost.A2_AGENT_MONTH
+
+
+def test_steady_level_costs_match_the_levels_table():
+    # analysis/levels.py prices the same pod counts on its own, including $0.10/h for the control plane
+    lv = cost.pd.read_csv(cost.ROOT / "results/levels_per_run.csv").groupby("level").cost_ref_per_h.mean()
+    ref = cost.customer("ready", reference=True).loc["predictive"]
+    for level in ("Low", "Normal", "Peak"):
+        hourly = ref[f"{level.lower()} nodes"] * cost.NODE_PRICE + cost.EKS_PRICE
+        assert hourly == pytest.approx(lv[level], rel=0.02)
