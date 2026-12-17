@@ -1,0 +1,27 @@
+{
+  "scenario": "fixed",
+  "rep": 2,
+  "compression": 12.0,
+  "sim_start": 3420.0,
+  "sim_end": 3750.0,
+  "duration_wall_s": 1650.205924987793,
+  "total_requests": 230324,
+  "stats": {
+    "n": 230324,
+    "errors": 0,
+    "error_pct": 0.0,
+    "p50_ok_ms": 6.15133298560977,
+    "p95_ok_ms": 17.90618927334433,
+    "p99_ok_ms": 43.78356676548715,
+    "p95_all_ms": 17.90618927334433,
+    "p99_all_ms": 43.78356676548715
+  },
+  "spec": {
+    "mode": "fixed",
+    "replicas": 11,
+    "start": 3420.0,
+    "end": 3750.0
+  },
+  "wall0": 1797493560.960748,
+  "git": "995a289"
+}

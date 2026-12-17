@@ -1,0 +1,40 @@
+Name:                                                  webapp
+Namespace:                                             demo
+Labels:                                                <none>
+Annotations:                                           <none>
+CreationTimestamp:                                     Thu, 17 Dec 2026 12:35:24 +0500
+Reference:                                             Deployment/webapp
+Metrics:                                               ( current / target )
+  resource cpu on pods  (as a percentage of request):  41% (83m) / 50%
+Min replicas:                                          1
+Max replicas:                                          14
+Behavior:
+  Scale Up:
+    Stabilization Window: 0 seconds
+    Select Policy: Max
+    Policies:
+      - Type: Percent  Value: 100  Period: 5 seconds
+  Scale Down:
+    Stabilization Window: 25 seconds
+    Select Policy: Max
+    Policies:
+      - Type: Percent  Value: 50  Period: 10 seconds
+Deployment pods:       3 current / 3 desired
+Conditions:
+  Type            Status  Reason              Message
+  ----            ------  ------              -------
+  AbleToScale     True    ReadyForNewScale    recommended size matches current size
+  ScalingActive   True    ValidMetricFound    the HPA was able to successfully calculate a replica count from cpu resource utilization (percentage of request)
+  ScalingLimited  False   DesiredWithinRange  the desired count is within the acceptable range
+  ScaledToZero    False   NotScaledToZero     the HPA controller did not scale the workload to zero
+Events:
+  Type    Reason             Age    From                       Message
+  ----    ------             ----   ----                       -------
+  Normal  SuccessfulRescale  6m2s   horizontal-pod-autoscaler  New size: 5; reason: cpu resource utilization (percentage of request) above target
+  Normal  SuccessfulRescale  5m17s  horizontal-pod-autoscaler  New size: 8; reason: cpu resource utilization (percentage of request) above target
+  Normal  SuccessfulRescale  3m57s  horizontal-pod-autoscaler  New size: 5; reason: All metrics below target
+  Normal  SuccessfulRescale  3m42s  horizontal-pod-autoscaler  New size: 3; reason: All metrics below target
+  Normal  SuccessfulRescale  3m32s  horizontal-pod-autoscaler  New size: 2; reason: All metrics below target
+  Normal  SuccessfulRescale  3m7s   horizontal-pod-autoscaler  New size: 1; reason: All metrics below target
+  Normal  SuccessfulRescale  3m2s   horizontal-pod-autoscaler  New size: 2; reason: cpu resource utilization (percentage of request) above target
+  Normal  SuccessfulRescale  2m32s  horizontal-pod-autoscaler  New size: 3; reason: cpu resource utilization (percentage of request) above target

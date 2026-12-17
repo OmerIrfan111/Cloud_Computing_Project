@@ -1,0 +1,27 @@
+{
+  "scenario": "reactive_tuned",
+  "rep": 3,
+  "compression": 12.0,
+  "sim_start": 3420.0,
+  "sim_end": 3750.0,
+  "duration_wall_s": 1650.203052997589,
+  "total_requests": 230391,
+  "stats": {
+    "n": 230391,
+    "errors": 0,
+    "error_pct": 0.0,
+    "p50_ok_ms": 7.125250005628914,
+    "p95_ok_ms": 76.0408749920316,
+    "p99_ok_ms": 109.91974938078792,
+    "p95_all_ms": 76.0408749920316,
+    "p99_all_ms": 109.91974938078792
+  },
+  "spec": {
+    "mode": "reactive",
+    "hpa": "k8s/hpa-reactive-tuned.yaml",
+    "start": 3420.0,
+    "end": 3750.0
+  },
+  "wall0": 1797491260.576125,
+  "git": "995a289"
+}
