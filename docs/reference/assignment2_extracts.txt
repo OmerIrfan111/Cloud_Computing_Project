@@ -97,6 +97,22 @@ MAPE at most 15 %
 Scaling stability
 Scale-direction reversals per hour; failed readiness events
 
+######## 5.2 CLOUD PROVIDER PERSPECTIVE, A. INITIAL INVESTMENT (TABLE 19)
+
+Table 19. One-off investment before launch
+Item | Basis | Amount (USD)
+Development | 2 engineers x 3 months x 3,000 USD per month (fully loaded) | $18,000
+Staging and load-test cloud | Separate AWS account, scaled-down copy | $800
+Legal and compliance set-up | Terms of service, privacy policy, data processing terms | $1,000
+Launch and marketing | Website, documentation, pilot-customer onboarding | $2,000
+Contingency | 10 % of the above | $2,180
+Total initial investment | | $23,980
+
+No hardware is purchased because the control plane runs on AWS. The development figure is an assumed cost
+of student engineering time and is the largest uncertainty in this table.
+Section 5.2 text: "The $23,980 investment is recovered in about 28 months at normal demand and about
+8 months at peak demand." Executive summary: "Payback of the $23,980 initial investment in about 28 months."
+
 ######## 5.3 CLOUD CUSTOMER PERSPECTIVE
 5.3 Cloud customer perspective
 Table 23. Monthly scaling-sensitive cost of the customer under each option (USD)

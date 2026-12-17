@@ -47,12 +47,16 @@ Means over 3 runs each. `results/summary.md` has all scenarios.
 * In the 0.5 burst runs the live model selection picked Holt-Winters 19-41 % of the time (it is chosen on
   recent error, and the burst makes every model's error large).
 * Fallback fix (hold the floor while demand is above the forecast, control plane 0.5, a separate variant):
-  in the burst it did not help (9.7 % failed, 2 runs, vs 7.4 % for the default policy). On the surge day
-  (1 run) it had no failed requests and p95 48 ms, but 4 minutes below capacity and 45.1 pod-hours.
+  in the burst it did not help (9.7 % failed, 2 runs, vs 7.4 % for the default policy; one run better, one
+  worse). On the surge day (1 run) 2 of 243,908 requests failed and the overall p95 was 48 ms, but p95 was
+  above 300 ms for 10 simulated minutes at the surge onset (9:55-10:04), which the run average hides. Its
+  4 minutes below capacity were at the start of the run (9:00, 1 pod), not in the surge. 45.1 pod-hours.
   Too few runs to recommend it; the default policy is unchanged.
-* Reactive runs showed ready pods dropping to 0 at the surge. A teammate's rerun suggests overloaded pods time
-  out on the 1 s readiness probe and then fail liveness and restart; the original runs did not record restarts,
-  so this is one rerun, not a confirmed result.
+* Ready pods dropping to 0 under overload is caused by the probes. All 5 burst runs that recorded restarts
+  (spike_reactive rep 2 and the four 0.5 spike_predictive runs) show the same order: every pod failed the 1 s
+  readiness probe within 10 s of the burst (ready = 0), and liveness restarts followed 20-30 s later
+  (3-9 per run). The surge-day reactive runs of the first matrix did not record restarts; the tuned reactive
+  runs had none.
 * Forecaster killed before the surge (2 runs): the floor resets within the 2-minute TTL and the HPA
   scales alone, so the forecaster is not a single point of failure (about 1 % failed requests, like reactive).
 

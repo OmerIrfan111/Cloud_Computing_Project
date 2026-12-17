@@ -42,9 +42,12 @@
 * **Known limitation: live model selection can pick Holt-Winters.** The control plane uses whichever model
   has the lower rolling F_max error. Our Holt-Winters over-forecasts badly on some weekdays because its
   fitted daily shape never updates (`docs/forecasting.md`), so selecting it would raise the floor too high.
-  It is 3-20x worse than seasonal-naive on every weekday in cross-validation, so it should rarely win,
-  but the first matrix did not record the selection. From control plane 0.5 the runner records
-  `predictscale_selected_model` (column `hw_selected`); behaviour is unchanged.
+  It is 3-20x worse than seasonal-naive on every weekday in cross-validation, yet live selection picked it
+  often: in the 0.5 runs (column `hw_selected`, from `predictscale_selected_model`) it was selected
+  15-47 % of the time at Low and Normal demand (last 120 simulated minutes), 0-2 % at Peak and 19-41 % in the
+  burst. Selection uses recent error only, and at flat demand the two models' errors are close.
+  The first matrix did not record the selection. A variant without Holt-Winters in live selection is the
+  obvious next test.
 * **Rolling-error fallback is scored on F_max**, not per-minute values: Prometheus `rate()` lags
   the true rate by 1-3 simulated minutes, which made per-minute MAPE trip a false fallback on the
   surge ramp in a smoke test.
