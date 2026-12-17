@@ -1,0 +1,4 @@
+NAME                     READY   STATUS    RESTARTS        AGE     IP             NODE                   NOMINATED NODE   READINESS GATES
+webapp-6c79bf7d6-hw9ps   1/1     Running   3 (5m56s ago)   26m     10.244.2.125   predictscale-worker    <none>           <none>
+webapp-6c79bf7d6-ng6l7   1/1     Running   1 (5m30s ago)   9m41s   10.244.2.131   predictscale-worker    <none>           <none>
+webapp-6c79bf7d6-wrq89   1/1     Running   2 (5m54s ago)   16m     10.244.1.111   predictscale-worker2   <none>           <none>

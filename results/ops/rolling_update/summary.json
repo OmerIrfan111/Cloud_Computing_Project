@@ -1,0 +1,22 @@
+{
+  "scenario": "rolling_update",
+  "requests": 16705,
+  "failed": 2,
+  "failed_pct": 0.012,
+  "p50_ms": 6.6,
+  "p95_ms": 66.2,
+  "max_1s_p95_ms": 152.0,
+  "rate_rps": 70,
+  "replicas": 4,
+  "update_s": 24.4,
+  "rollback_s": 24.5,
+  "during_update": {
+    "requests": 2016,
+    "failed": 0
+  },
+  "during_rollback": {
+    "requests": 2104,
+    "failed": 2
+  },
+  "git": "b565942"
+}
