@@ -44,7 +44,7 @@
   fitted daily shape never updates (`docs/forecasting.md`), so selecting it would raise the floor too high.
   It is 3-20x worse than seasonal-naive on every weekday in cross-validation, yet live selection picked it
   often: in the 0.5 runs (column `hw_selected`, from `predictscale_selected_model`) it was selected
-  15-47 % of the time at Low and Normal demand (last 120 simulated minutes), 0-2 % at Peak and 19-41 % in the
+  15-46 % of the time at Low and Normal demand (last 120 simulated minutes, `docs/elasticity.md`), 0 % at Peak and 19-41 % in the
   burst. Selection uses recent error only, and at flat demand the two models' errors are close.
   The first matrix did not record the selection. A variant without Holt-Winters in live selection is the
   obvious next test.
