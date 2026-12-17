@@ -152,8 +152,32 @@ def fig_forecast_cv():
     fig.savefig(OUT / "fig_forecast_cv.png"); plt.close(fig)
 
 
+def fig_elasticity(rep=2):
+    """How pods follow demand over the surge day (predictive policy)."""
+    r = _run("predictive", rep)
+    if not r:
+        return
+    _, t, _ = r
+    h = hour(t)
+    fig, (top, bot) = plt.subplots(2, 1, figsize=(7.2, 4.6), sharex=True)
+    top.plot(h, t.offered_rate, color=GREY, lw=1.6)
+    top.set_ylabel("Demand (req/s)"); top.set_ylim(0)
+    top.set_title(f"Pods follow demand on the surge day (predictive run {rep})")
+    bot.step(h, t.ready, where="post", color=BLUE, lw=2, label="Ready pods")
+    bot.step(h, t.hpa_min, where="post", color=ORANGE, lw=1.2, ls="--", label="HPA minimum (predictive floor)")
+    bot.set_ylabel("Pods"); bot.set_ylim(0, 12); bot.set_xlabel("Simulated hour of day (Wednesday)")
+    up = h[(h > 9.5) & (t.replicas.diff() > 0)].iloc[0]
+    down = h[(h > 13.5) & (t.replicas.diff() < 0)].iloc[0]
+    for x, label in ((up, "pods added before the surge"), (down, "pods released")):
+        for ax in (top, bot):
+            ax.axvline(x, color="#444", lw=.8, ls=":")
+        bot.text(x + .05, 10.6, label, color="#444", fontsize=8)
+    bot.legend(frameon=False, loc="lower center")
+    fig.savefig(OUT / "fig_elasticity.png"); plt.close(fig)
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    fig_forecast_cv(); fig_surge(); fig_forecast(); fig_bars(); fig_failure()
+    fig_forecast_cv(); fig_surge(); fig_forecast(); fig_bars(); fig_failure(); fig_elasticity()
     fig_scenario("spike_reactive", "spike_predictive", "fig_spike.png", "Forecast miss: unforecast x3.5 burst (Thursday)")
     print("figures written to", OUT)
