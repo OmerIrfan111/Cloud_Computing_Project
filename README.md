@@ -69,7 +69,7 @@ small pods, 2-3 repetitions per scenario (1 for the surge-day hold variant). See
 |---|---|
 | 3.1 Working system | `docs/demo.md` (live runbook), `docs/architecture.md` (components, design differences) |
 | 3.2 Deployment and resources | `docs/resources.md`, `results/platform_usage.md`, `docs/how-to-run.md` |
-| 3.3 Low / Normal / Peak experiment | `results/levels_table.md`, `results/levels_per_run.csv`, `docs/elasticity.md` (write-up, to be added) |
+| 3.3 Low / Normal / Peak experiment | `results/levels_table.md`, `results/levels_per_run.csv`, `docs/elasticity.md` (write-up) |
 | 3.4 Operational scenarios | `results/ops/` (rolling update 0.2 -> 0.3 and rollback: 2 of 16,705 requests failed; control-plane restart: 0 failed; node drain: 1 failed, all pods ready again in 13.5 s), `docs/operations.md` (to be added) |
 | 3.5 Economics | `docs/economics.md`, `analysis/cost.py` |
 | Experimental evidence | `results/` (per-run timelines, latency, agent/control-plane logs), `docs/results.md`, Grafana dashboard |
