@@ -132,7 +132,7 @@ do not show that the forecast caused this:
 * **The forecast fell at first.** It dropped from about 47 req/s to 13 in run 1 and 28 in the others during the burst.
   The observed rate counts served requests, so it falls when pods are overloaded.
 * **The HPA reacted before the floor.** It asked for more pods 4 to 7 minutes into the burst. The floor rose after 15
-  to 20 minutes in runs 1, 3 and 4, and did not rise at all in run 2. It was never above what the HPA already wanted.
+  to 21 minutes in runs 1, 3 and 4, and did not rise at all in run 2. It was never above what the HPA already wanted.
 * **Reactive run 1 was already in trouble.** The HPA had scaled down to 1 pod, too few for the normal load of about
   48 req/s, and 701 requests failed before the burst began. In the predictive runs the floor kept 3 pods.
 
@@ -161,15 +161,15 @@ unchanged. Each run uses the same traffic as the default run in the same row:
 One run improved and the other got worse, so there is **no evidence of a benefit**. The timelines show why:
 
 * **The fix did what it should.** The floor was no longer reset during the burst. It rose to 4 and 5 and was released
-  15 to 26 minutes after the burst ended.
-* **But it acted too late to matter.** The floor rose 17 minutes into the burst in run 1, and 6 minutes after it had ended
+  16 to 26 minutes after the burst ended.
+* **But it acted too late to matter.** The floor rose 18 minutes into the burst in run 1, and 6 minutes after it had ended
   in run 2. The HPA had already asked for more pods by then, and at least 99 % of the failures had already happened.
 * **It has a cost afterwards.** In run 2 the held floor kept 5 pods running after the burst, where the default run
   went back to 3.
 
 On the surge day the variant was run once (`predictive_hold`): 2 of 243,908 requests failed, with 45.12 pod-hours. Its
-overall p95 was low (47.70 ms), but p95 was above 300 ms for 10 minutes in a row at the start of the surge (09:54 to
-10:03), and two container restarts were recorded at 10:01 and 10:06. None of the three default runs had such a period. The fix was not
+overall p95 was low (47.70 ms), but p95 was above 300 ms for 10 minutes in a row at the start of the surge (09:55 to
+10:04), and two container restarts were recorded at 10:01 and 10:06. None of the three default runs had such a period. The fix was not
 active then, only briefly at 09:24-09:30, so this run does not show an effect of the fix in either direction. The 4
 minutes below capacity were at the start of the run, before the surge.
 
@@ -228,13 +228,13 @@ too slowly. The five burst runs that recorded restarts all show the same order:
 |---|---:|---:|---:|
 | Reactive 2 (repeated) | 11:47 | 11:51 | 7 |
 | Predictive 3 | 11:47 | 11:52 | 3 |
-| Predictive 4 | 11:47 | 11:51 | 10 |
-| With fix 1 | 11:46 | 11:51 | 4 |
+| Predictive 4 | 11:48 | 11:52 | 10 |
+| With fix 1 | 11:47 | 11:52 | 4 |
 | With fix 2 | 11:47 | 11:52 | 7 |
 
-* **First, pods stop being ready.** This happened 1 to 2 minutes into the burst, with no restart yet. So the first drop is
+* **First, pods stop being ready.** This happened 2 to 3 minutes into the burst, with no restart yet. So the first drop is
   not caused by restarts.
-* **Then containers restart,** about 5 minutes later (about 20 seconds of real time). That takes away more capacity.
+* **Then containers restart,** 4 to 5 minutes later (20 to 25 seconds of real time). That takes away more capacity.
   The steady-demand, fixed and tuned runs that recorded restarts had none.
 
 **Separate tests on a different machine** point to the probes as the cause. They are not part of `results/`, there was
