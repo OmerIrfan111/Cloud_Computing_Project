@@ -3,6 +3,10 @@ D = 1440
 H = 60
 WED, THU = 2 * D, 3 * D
 
+# Image with the hold fix (#11) and the selected-model gauge. Runs that depend on it check the deployed
+# image first, so an old image with the same tag cannot run them silently.
+CP_FIXED = "predictscale/platform:0.5"
+
 SCENARIOS = {
     # A. fixed over-provisioning, sized for the peak at the reactive utilisation target
     "fixed": dict(mode="fixed", replicas=11, start=WED + 9 * H, end=WED + 14.5 * H),
@@ -15,6 +19,9 @@ SCENARIOS = {
                            spike=(THU + 11.75 * H, 20, 3.5)),
     "spike_predictive": dict(mode="predictive", start=THU + 11 * H, end=THU + 13 * H,
                              spike=(THU + 11.75 * H, 20, 3.5)),
+    # same as spike_predictive (default policy), on CP 0.5 so hw_selected is recorded; reps 3-4
+    "spike_predictive_cp05": dict(mode="predictive", cp_image=CP_FIXED, start=THU + 11 * H, end=THU + 13 * H,
+                                  spike=(THU + 11.75 * H, 20, 3.5)),
     # E. control plane killed before the surge: reactive path must still work
     "failure": dict(mode="predictive", start=WED + 9 * H, end=WED + 11.5 * H,
                     kill_cp_at=WED + 9.5 * H),
@@ -23,10 +30,10 @@ SCENARIOS = {
     "reactive_tuned": dict(mode="reactive", hpa="k8s/hpa-reactive-tuned.yaml",
                            start=WED + 9 * H, end=WED + 14.5 * H),
     # G. fallback fix: while demand is above the forecast the floor may rise but is not lowered or reset
-    "spike_predictive_hold": dict(mode="predictive", start=THU + 11 * H, end=THU + 13 * H,
+    "spike_predictive_hold": dict(mode="predictive", cp_image=CP_FIXED, start=THU + 11 * H, end=THU + 13 * H,
                                   spike=(THU + 11.75 * H, 20, 3.5),
                                   cp_env={"FALLBACK_HOLD_ON_UNDERFORECAST": "true"}),
-    "predictive_hold": dict(mode="predictive", start=WED + 9 * H, end=WED + 14.5 * H,
+    "predictive_hold": dict(mode="predictive", cp_image=CP_FIXED, start=WED + 9 * H, end=WED + 14.5 * H,
                             cp_env={"FALLBACK_HOLD_ON_UNDERFORECAST": "true"}),
     # --- Deliverable 3, section 3.3: low / normal / peak demand (predictive policy) ---
     # 30 simulated minutes of pre-roll; the D3 table uses the last 120 minutes of each run.

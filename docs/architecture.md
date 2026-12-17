@@ -43,7 +43,7 @@
   has the lower rolling F_max error. Our Holt-Winters over-forecasts badly on some weekdays because its
   fitted daily shape never updates (`docs/forecasting.md`), so selecting it would raise the floor too high.
   It is 3-20x worse than seasonal-naive on every weekday in cross-validation, so it should rarely win,
-  but the first matrix did not record the selection. From control plane 0.4 the runner records
+  but the first matrix did not record the selection. From control plane 0.5 the runner records
   `predictscale_selected_model` (column `hw_selected`); behaviour is unchanged.
 * **Rolling-error fallback is scored on F_max**, not per-minute values: Prometheus `rate()` lags
   the true rate by 1-3 simulated minutes, which made per-minute MAPE trip a false fallback on the

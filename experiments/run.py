@@ -120,6 +120,16 @@ def bin_latency(results, bin_s=5.0):
     return out.reset_index().rename(columns={"bin": "t_wall_s"})
 
 
+def check_cp_image(sc, name):
+    """Refuse to run if the scenario pins a control-plane image that is not the deployed one."""
+    if not sc.get("cp_image"):
+        return
+    img = kube("-n", "predictscale", "get", "deploy", "controlplane", "-o",
+               "jsonpath={.spec.template.spec.containers[0].image}", check=False)
+    if img != sc["cp_image"]:
+        raise SystemExit(f"scenario {name} needs control plane {sc['cp_image']}, deployed: {img}")
+
+
 def save_evidence(sc, out, allr):
     """Extra evidence for Deliverable 3. Never fails a run."""
     try:
@@ -148,6 +158,7 @@ def main():
     sc, c = dict(SCENARIOS[a.scenario]), a.compression
     if sc.get("disabled"):
         raise SystemExit(f"scenario {a.scenario} is disabled: {sc['disabled']}")
+    check_cp_image(sc, a.scenario)
     sc["start"] += a.start_offset_min
     dur_sim = a.duration_sim_min or (sc["end"] - sc["start"])
     dur_wall = dur_sim * 60.0 / c
