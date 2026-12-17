@@ -98,10 +98,12 @@ QUERIES = {
     "hpa_min": 'kube_horizontalpodautoscaler_spec_min_replicas{namespace="demo",horizontalpodautoscaler="webapp"}',
     "hpa_desired": 'kube_horizontalpodautoscaler_status_desired_replicas{namespace="demo",horizontalpodautoscaler="webapp"}',
     "obs_rate": "sum(rate(app_requests_total[10s]))",
-    "forecast_fmax": "predictscale_forecast_fmax_rps",
-    "floor": "predictscale_floor_pods",
-    "rolling_mape": "predictscale_rolling_mape_pct",
-    "fallback": "predictscale_fallback",
+    # control-plane gauges: max() because a restarted control-plane pod leaves a second series and
+    # prom_range keeps only the first one (lost the forecast in 4 runs, see experiments/refetch_gauges.py)
+    "forecast_fmax": "max(predictscale_forecast_fmax_rps)",
+    "floor": "max(predictscale_floor_pods)",
+    "rolling_mape": "max(predictscale_rolling_mape_pct)",
+    "fallback": "max(predictscale_fallback)",
     # cAdvisor needs a >= 30 s window; with 10-15 s the query was empty in the first matrix
     "cpu_cores": 'sum(rate(container_cpu_usage_seconds_total{namespace="demo",container="app"}[30s]))',
     # per-pod average: deleted pods leave stale series for a while, so a plain sum over-counts

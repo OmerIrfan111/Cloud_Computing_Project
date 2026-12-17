@@ -17,12 +17,17 @@ per-run data in `results/per_run.csv`, figures in `results/figures/`.
 
 | Policy | Failed requests | p95 (ok requests) | Min. below capacity | Pod-hours |
 |---|---:|---:|---:|---:|
-| Fixed reserve (11 pods) | 0.00 % | 35 ms | 0 | 60.7 |
+| Fixed reserve (11 pods) | 0.00 % | 22 ms | 0 | 60.7 |
 | Reactive HPA (50 % CPU) | 0.81 % | 304 ms | 15.7 | 38.6 |
+| Reactive HPA, tuned (30 % CPU) | 0.00 % | 64 ms | 1.0 | 64.4 |
 | Predictive floor + HPA | 0.00 % | 123 ms | 0 | 42.4 |
+
+Means over 3 runs each. `results/summary.md` has all scenarios.
 
 * Predictive removed the surge-time failures and capacity shortfall at about 10 % more pod-hours than
   reactive, and about 30 % fewer than a fixed reserve.
+* A reactive HPA tuned to a 30 % CPU target also had no failed requests and a lower p95 (64 ms), but used
+  64.4 pod-hours: about 52 % more than predictive for the same zero-failure result.
 * **Not reproduced:** the design report's estimate that predictive uses ~24 % fewer pod-hours than
   reactive. Here reactive is cheaper only because it falls behind demand during the surge.
 * Forecast error at the 15-min horizon: seasonal-naive 4.3 % MAPE, SARIMA 8.8 %, daily Holt-Winters
@@ -37,9 +42,14 @@ per-run data in `results/per_run.csv`, figures in `results/figures/`.
   (7.4 % vs 17.4 %), but the timelines do **not** show that the forecast caused this. The forecast fell during
   the burst (the served-rate signal drops when pods are overloaded), the HPA asked for more pods before the
   floor rose, and one reactive run had already scaled down to 1 pod before the burst. Reactive rep 2 was later
-  found to be contaminated (leftover `minReplicas = 3`, now fixed in the runner and repeated). See `docs/results.md`.
-* Known flaw: the fallback can reset the floor in the middle of a burst. A fix (hold the floor while demand is
-  above the forecast) is being evaluated as a separate variant, not as a replacement of the first results.
+  found to be contaminated (leftover `minReplicas = 3`, now fixed in the runner and repeated). With the clean
+  repeat, reactive failed 17.2 % (2 runs) and predictive 7.4 % (4 runs). See `docs/results.md`.
+* In the 0.5 burst runs the live model selection picked Holt-Winters 19-41 % of the time (it is chosen on
+  recent error, and the burst makes every model's error large).
+* Fallback fix (hold the floor while demand is above the forecast, control plane 0.5, a separate variant):
+  in the burst it did not help (9.7 % failed, 2 runs, vs 7.4 % for the default policy). On the surge day
+  (1 run) it had no failed requests and p95 48 ms, but 4 minutes below capacity and 45.1 pod-hours.
+  Too few runs to recommend it; the default policy is unchanged.
 * Reactive runs showed ready pods dropping to 0 at the surge. A teammate's rerun suggests overloaded pods time
   out on the 1 s readiness probe and then fail liveness and restart; the original runs did not record restarts,
   so this is one rerun, not a confirmed result.
@@ -47,7 +57,7 @@ per-run data in `results/per_run.csv`, figures in `results/figures/`.
   scales alone, so the forecaster is not a single point of failure (about 1 % failed requests, like reactive).
 
 Limitations: one workload, synthetic traffic, compressed time (Kubernetes control loops do not compress),
-small pods, a single fixed-reserve run, 2-3 repetitions per scenario. See `docs/architecture.md`.
+small pods, 2-3 repetitions per scenario (1 for the surge-day hold variant). See `docs/architecture.md`.
 
 ## Deliverable 3 evidence map
 
@@ -56,7 +66,7 @@ small pods, a single fixed-reserve run, 2-3 repetitions per scenario. See `docs/
 | 3.1 Working system | `docs/demo.md` (live runbook), `docs/architecture.md` (components, design differences) |
 | 3.2 Deployment and resources | `docs/resources.md`, `results/platform_usage.md`, `docs/how-to-run.md` |
 | 3.3 Low / Normal / Peak experiment | `results/levels_table.md`, `results/levels_per_run.csv`, `docs/elasticity.md` (write-up, to be added) |
-| 3.4 Operational scenarios | `results/ops/` (rolling update, control-plane restart, node drain), `docs/operations.md` (to be added) |
+| 3.4 Operational scenarios | `results/ops/` (rolling update 0.2 -> 0.3 and rollback: 2 of 16,705 requests failed; control-plane restart: 0 failed; node drain: 1 failed, all pods ready again in 13.5 s), `docs/operations.md` (to be added) |
 | 3.5 Economics | `docs/economics.md`, `analysis/cost.py` |
 | Experimental evidence | `results/` (per-run timelines, latency, agent/control-plane logs), `docs/results.md`, Grafana dashboard |
 | 4 Source, configuration, deployment instructions | this repository, `k8s/`, `docs/how-to-run.md` |

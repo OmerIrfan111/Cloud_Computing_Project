@@ -1,0 +1,51 @@
+{
+  "scenario": "predictive_hold",
+  "rep": 1,
+  "compression": 12.0,
+  "sim_start": 3420.0,
+  "sim_end": 3750.0,
+  "duration_wall_s": 1650.2625479698181,
+  "total_requests": 243908,
+  "stats": {
+    "n": 243908,
+    "errors": 2,
+    "error_pct": 0.0008199813044262591,
+    "p50_ok_ms": 6.285500014200807,
+    "p95_ok_ms": 47.700614741188474,
+    "p99_ok_ms": 270.07103963115316,
+    "p95_all_ms": 47.70201241190079,
+    "p99_all_ms": 270.2257328171972
+  },
+  "spec": {
+    "mode": "predictive",
+    "cp_image": "predictscale/platform:0.5",
+    "start": 3420.0,
+    "end": 3750.0,
+    "cp_env": {
+      "FALLBACK_HOLD_ON_UNDERFORECAST": "true"
+    }
+  },
+  "wall0": 1797504361.124854,
+  "git": "b565942",
+  "gauges_refetched": {
+    "at": 1797507054.057559,
+    "queries": {
+      "forecast_fmax": "max(predictscale_forecast_fmax_rps)",
+      "floor": "max(predictscale_floor_pods)",
+      "rolling_mape": "max(predictscale_rolling_mape_pct)",
+      "fallback": "max(predictscale_fallback)"
+    },
+    "samples_before": {
+      "forecast_fmax": 2,
+      "floor": 2,
+      "rolling_mape": 2,
+      "fallback": 2
+    },
+    "samples_after": {
+      "forecast_fmax": 334,
+      "floor": 334,
+      "rolling_mape": 334,
+      "fallback": 334
+    }
+  }
+}

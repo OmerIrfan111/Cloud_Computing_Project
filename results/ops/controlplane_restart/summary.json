@@ -1,0 +1,15 @@
+{
+  "scenario": "controlplane_restart",
+  "requests": 14329,
+  "failed": 0,
+  "failed_pct": 0.0,
+  "p50_ms": 7.2,
+  "p95_ms": 13.1,
+  "max_1s_p95_ms": 93.6,
+  "restart_to_ready_s": 0.6,
+  "during_outage": {
+    "requests": 5152,
+    "failed": 0
+  },
+  "git": "b565942"
+}
