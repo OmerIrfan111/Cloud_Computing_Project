@@ -1,0 +1,35 @@
+{
+  "scenario": "spike_predictive_hold",
+  "rep": 2,
+  "compression": 12.0,
+  "sim_start": 4980.0,
+  "sim_end": 5100,
+  "duration_wall_s": 600.0643639564514,
+  "total_requests": 39911,
+  "stats": {
+    "n": 39911,
+    "errors": 4970,
+    "error_pct": 12.452707273683947,
+    "p50_ok_ms": 13.902999984566122,
+    "p95_ok_ms": 2827.5732090114616,
+    "p99_ok_ms": 4335.113324993287,
+    "p95_all_ms": 5201.051833515521,
+    "p99_all_ms": 5823.662104149116
+  },
+  "spec": {
+    "mode": "predictive",
+    "cp_image": "predictscale/platform:0.5",
+    "start": 4980.0,
+    "end": 5100,
+    "spike": [
+      5025.0,
+      20,
+      3.5
+    ],
+    "cp_env": {
+      "FALLBACK_HOLD_ON_UNDERFORECAST": "true"
+    }
+  },
+  "wall0": 1797502413.6679502,
+  "git": "b565942"
+}

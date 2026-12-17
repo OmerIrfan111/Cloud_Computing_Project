@@ -1,0 +1,18 @@
+{
+  "scenario": "node_drain",
+  "requests": 16705,
+  "failed": 1,
+  "failed_pct": 0.006,
+  "p50_ms": 6.9,
+  "p95_ms": 110.2,
+  "max_1s_p95_ms": 167.6,
+  "rate_rps": 70,
+  "replicas": 6,
+  "node": "predictscale-worker",
+  "drain_to_all_ready_s": 13.5,
+  "during_drain": {
+    "requests": 1235,
+    "failed": 1
+  },
+  "git": "b565942"
+}

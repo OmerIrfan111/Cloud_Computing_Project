@@ -1,0 +1,5 @@
+t,event,drain,prometheus_on
+0.0,plan,predictscale-worker,predictscale-worker2
+45.01,kubectl drain predictscale-worker,,
+58.49,"drain complete, 6 pods ready again",,
+180.0,kubectl uncordon predictscale-worker,,

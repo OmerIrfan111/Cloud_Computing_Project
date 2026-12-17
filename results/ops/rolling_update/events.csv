@@ -1,0 +1,6 @@
+t,event,body
+45.0,start rolling update to app:0.3,
+69.36,rollout 0.3 complete,
+69.4,GET /version,"{""version"":""0.3""}"
+150.01,start rollback (kubectl rollout undo),
+174.53,rollback to 0.2 complete,
