@@ -1,0 +1,27 @@
+{
+  "scenario": "level_normal",
+  "rep": 1,
+  "compression": 12.0,
+  "sim_start": 4950.0,
+  "sim_end": 5100,
+  "duration_wall_s": 750.0557341575623,
+  "total_requests": 34657,
+  "stats": {
+    "n": 34657,
+    "errors": 0,
+    "error_pct": 0.0,
+    "p50_ok_ms": 7.440957997459918,
+    "p95_ok_ms": 23.11464959057035,
+    "p99_ok_ms": 55.88124151341631,
+    "p95_all_ms": 23.11464959057035,
+    "p99_all_ms": 55.88124151341631
+  },
+  "spec": {
+    "mode": "predictive",
+    "start": 4950.0,
+    "end": 5100,
+    "table_from": 4980
+  },
+  "wall0": 1797497744.202626,
+  "git": "354e79e"
+}

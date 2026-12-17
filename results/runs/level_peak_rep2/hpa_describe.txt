@@ -1,0 +1,40 @@
+Name:                                                  webapp
+Namespace:                                             demo
+Labels:                                                <none>
+Annotations:                                           <none>
+CreationTimestamp:                                     Thu, 17 Dec 2026 14:49:11 +0500
+Reference:                                             Deployment/webapp
+Metrics:                                               ( current / target )
+  resource cpu on pods  (as a percentage of request):  49% (98m) / 50%
+Min replicas:                                          9
+Max replicas:                                          14
+Behavior:
+  Scale Up:
+    Stabilization Window: 0 seconds
+    Select Policy: Max
+    Policies:
+      - Type: Percent  Value: 100  Period: 5 seconds
+  Scale Down:
+    Stabilization Window: 25 seconds
+    Select Policy: Max
+    Policies:
+      - Type: Percent  Value: 50  Period: 10 seconds
+Deployment pods:       9 current / 9 desired
+Conditions:
+  Type            Status  Reason              Message
+  ----            ------  ------              -------
+  AbleToScale     True    ReadyForNewScale    recommended size matches current size
+  ScalingActive   True    ValidMetricFound    the HPA was able to successfully calculate a replica count from cpu resource utilization (percentage of request)
+  ScalingLimited  False   DesiredWithinRange  the desired count is within the acceptable range
+  ScaledToZero    False   NotScaledToZero     the HPA controller did not scale the workload to zero
+Events:
+  Type    Reason             Age    From                       Message
+  ----    ------             ----   ----                       -------
+  Normal  SuccessfulRescale  12m    horizontal-pod-autoscaler  New size: 2; reason: All metrics below target
+  Normal  SuccessfulRescale  12m    horizontal-pod-autoscaler  New size: 3; reason: Current number of replicas below Spec.MinReplicas
+  Normal  SuccessfulRescale  11m    horizontal-pod-autoscaler  New size: 4; reason: Current number of replicas below Spec.MinReplicas
+  Normal  SuccessfulRescale  11m    horizontal-pod-autoscaler  New size: 5; reason: Current number of replicas below Spec.MinReplicas
+  Normal  SuccessfulRescale  11m    horizontal-pod-autoscaler  New size: 6; reason: Current number of replicas below Spec.MinReplicas
+  Normal  SuccessfulRescale  11m    horizontal-pod-autoscaler  New size: 7; reason: Current number of replicas below Spec.MinReplicas
+  Normal  SuccessfulRescale  11m    horizontal-pod-autoscaler  New size: 8; reason: Current number of replicas below Spec.MinReplicas
+  Normal  SuccessfulRescale  9m55s  horizontal-pod-autoscaler  New size: 9; reason: cpu resource utilization (percentage of request) above target
