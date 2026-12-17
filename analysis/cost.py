@@ -20,7 +20,7 @@ import pandas as pd
 from analysis.metrics import load_run
 
 ROOT = Path(__file__).resolve().parent.parent
-POLICIES = ["fixed", "reactive", "predictive"]
+POLICIES = ["fixed", "reactive", "reactive_tuned", "predictive"]
 
 # --- Assignment 2 inputs ---------------------------------------------------------------------------
 NODE_PRICE = 0.096                # USD/h, m5.large, table 36
@@ -31,10 +31,10 @@ RATE = {"low": 300, "normal": 1600, "peak": 6000}            # req/s, table 31
 SURGES = 8                        # normal-to-peak transitions per month, A.2
 USABLE_VCPU = 1.6                 # per m5.large, A.1
 MIN_NODES = 2                     # A.1
-AGENT_MONTH = 7.01                # in-cluster agent, A.2
+NODE_MEM_MIB = 8 * 1024           # m5.large, table 36
+A2_AGENT_MONTH = 7.01             # in-cluster agent, A.2 (now replaced by the measured use)
 REF_CAPACITY = 100                # req/s per reference pod, A.1
 REF_POD_VCPU = 0.5                # A.1
-REF_LOW_PODS = 6                  # table 31, reactive; used for predictive too, see ASSUMPTIONS
 FEES = {"Starter": 19.0, "Pro": 49.0, "Enterprise": 199.0}   # table 34, base fees / customers
 ALLOWANCE = {"Starter": 3650, "Pro": 21900}                  # pod-hours: 4,380 - 730 (A.4) and section 5.3
 A2 = {  # table 23: nodes, total per month, per million requests
@@ -51,8 +51,11 @@ STEADY = {"normal": (9.25, 9.65), "peak": (10.5, 13.5)}
 
 ASSUMPTIONS = [
     "ASSUMPTION: the month is 8 measured surge windows plus the remaining Low, Normal and Peak hours of table 32.",
-    "ASSUMPTION: Low demand was not measured. Prototype: 1 pod (9 req/s fits in one pod). Reference: "
-    "the 6 reactive pods of table 31 for both policies, because the same HPA stays active under the floor.",
+    "ASSUMPTION: at Low demand all autoscaled policies run the 1 pod measured for predictive (level_low runs). "
+    "Its CPU use was about 30 %, so the 30 % HPA is at its limit and might run 2; this favours reactive_tuned.",
+    "ASSUMPTION: one pod is the minimum, so scaling it to the reference workload probably overstates Low cost. "
+    "This adds the same amount to every autoscaled policy.",
+    "ASSUMPTION: the agent costs its measured mean share of a node (CPU or memory, whichever is larger).",
     "ASSUMPTION: reference pods = prototype pods x 11.67, from 33.3x the demand and 2.86x the capacity per pod. "
     "Linear scaling was not tested.",
     "ASSUMPTION: 8 prototype pods fit on one m5.large (1.6 usable vCPU / 0.2), CPU only. Reference pods: 3 (A.1).",
@@ -88,7 +91,29 @@ def month(window_h: float, window: float, steady: dict) -> float:
             + (HOURS["peak"] - SURGES * peak_h) * steady["peak"])
 
 
-def run_usage(run_dir: Path, policy: str, column: str, reference: bool) -> dict:
+def measured_low_pods(root: Path = ROOT) -> float:
+    """Mean ready pods in the level_low runs (predictive policy)."""
+    lv = pd.read_csv(root / "results/levels_per_run.csv")
+    return float(lv[lv.level == "Low"].pods_mean.mean())
+
+
+def platform(container: str, root: Path = ROOT) -> pd.Series:
+    """Measured CPU and memory of one PredictScale component (results/platform_usage.csv)."""
+    u = pd.read_csv(root / "results/platform_usage.csv")
+    return u[(u.namespace == "predictscale") & (u.container == container)].iloc[0]
+
+
+def node_share_month(cpu_m: float, mem_mib: float) -> float:
+    """Monthly cost of a share of one m5.large: the larger of its CPU and memory share."""
+    return max(cpu_m / (USABLE_VCPU * 1000), mem_mib / NODE_MEM_MIB) * NODE_PRICE * MONTH_H
+
+
+def agent_month(root: Path = ROOT) -> float:
+    a = platform("agent", root)
+    return node_share_month(a.cpu_mean_m, a.mem_mean_mib)
+
+
+def run_usage(run_dir: Path, policy: str, column: str, reference: bool, low_pods: float) -> dict:
     """Monthly pod-hours and node-hours if every surge day looked like this run."""
     meta, ts, _ = load_run(run_dir)
     step_h = float(np.median(np.diff(ts.t_wall_s))) * meta["compression"] / 3600.0
@@ -101,7 +126,7 @@ def run_usage(run_dir: Path, policy: str, column: str, reference: bool) -> dict:
     for name, (a, b) in STEADY.items():
         sel = (hour >= a) & (hour < b)
         p_level[name], n_level[name] = float(pods[sel].mean()), float(nodes[sel].mean())
-    low = FIXED_PODS * k if policy == "fixed" else float(REF_LOW_PODS) if reference else 1.0
+    low = k * (FIXED_PODS if policy == "fixed" else low_pods)
     p_level["low"], n_level["low"] = low, float(nodes_for(low, per_node))
     h = len(ts) * step_h
     return {"window pod-hours": float(ts[column].sum() * step_h),
@@ -111,18 +136,17 @@ def run_usage(run_dir: Path, policy: str, column: str, reference: bool) -> dict:
 
 
 def customer(column: str = "ready", reference: bool = True, root: Path = ROOT) -> pd.DataFrame:
-    """Monthly customer cost per policy, mean over the runs listed in results/per_run.csv."""
-    runs = pd.read_csv(root / "results/per_run.csv")
+    """Monthly customer cost per policy, mean over its runs in results/runs/."""
+    low = measured_low_pods(root)
     rows = {}
     for p in POLICIES:
-        reps = runs[runs.scenario == p].rep
-        u = pd.DataFrame([run_usage(root / f"results/runs/{p}_rep{r}", p, column, reference) for r in reps]).mean()
-        rows[p] = {"runs": len(reps), **u}
+        dirs = sorted((root / "results/runs").glob(f"{p}_rep*"))
+        rows[p] = {"runs": len(dirs), **pd.DataFrame([run_usage(d, p, column, reference, low) for d in dirs]).mean()}
     out = pd.DataFrame(rows).T
     out["nodes $"] = out["node-hours"] * NODE_PRICE
     out["EKS $"] = EKS_PRICE * MONTH_H
     fee = FEES["Pro" if reference else "Starter"]
-    out["fee + agent $"] = [fee + AGENT_MONTH if p == "predictive" else 0.0 for p in out.index]
+    out["fee + agent $"] = [fee + agent_month(root) if p == "predictive" else 0.0 for p in out.index]
     out["total $"] = out["nodes $"] + out["EKS $"] + out["fee + agent $"]
     out["$ per million requests"] = out["total $"] / (requests_per_month(1.0 if reference else SCALE) / 1e6)
     return out
@@ -161,25 +185,43 @@ def main():
         for column, label in (("ready", "ready pods"), ("replicas", "created pods")):
             show(f"{name}: month, {label}", customer(column, reference)[cols])
 
-    cmp = pd.DataFrame({"A2 nodes $": [A2[p][0] for p in POLICIES], "measured nodes $": ref["nodes $"],
-                        "A2 total $": [A2[p][1] for p in POLICIES], "measured total $": ref["total $"],
-                        "A2 $ per million": [A2[p][2] for p in POLICIES],
-                        "measured $ per million": ref["$ per million requests"]}, index=POLICIES)
+    a2p = list(A2)
+    ref_a2 = ref.loc[a2p]
+    cmp = pd.DataFrame({"A2 nodes $": [A2[p][0] for p in a2p], "measured nodes $": ref_a2["nodes $"],
+                        "A2 total $": [A2[p][1] for p in a2p], "measured total $": ref_a2["total $"],
+                        "A2 $ per million": [A2[p][2] for p in a2p],
+                        "measured $ per million": ref_a2["$ per million requests"]}, index=a2p)
     show("Assignment 2 estimate and measured result (reference workload, ready pods)", cmp)
 
     t = ref["total $"]
     print("\n## Predictive compared with the alternatives (reference workload, positive = saving)\n")
-    for other in ("fixed", "reactive"):
-        a2s = A2[other][1] - A2["predictive"][1]
+    for other in ("fixed", "reactive", "reactive_tuned"):
         s = t[other] - t["predictive"]
-        print(f"- against {other}: ${s:,.2f} per month ({100 * s / t[other]:.1f} %); "
-              f"Assignment 2 estimated ${a2s:,.2f} ({100 * a2s / A2[other][1]:.1f} %)")
+        line = f"- against {other}: ${s:,.2f} per month ({100 * s / t[other]:.1f} %)"
+        if other in A2:
+            a2s = A2[other][1] - A2["predictive"][1]
+            line += f"; Assignment 2 estimated ${a2s:,.2f} ({100 * a2s / A2[other][1]:.1f} %)"
+        print(line)
+    ph = ref.loc["predictive", "pod-hours"]
+    print(f"- predictive uses {ph:,.0f} of the {ALLOWANCE['Pro']:,} pod-hours in the Pro plan "
+          f"({100 * ph / ALLOWANCE['Pro']:.0f} %); usage can grow {100 * (ALLOWANCE['Pro'] / ph - 1):.0f} % before overage")
 
     lv = pd.DataFrame({lev: ref[f"{lev} nodes"] * NODE_PRICE for lev in HOURS})
     lv.columns = [f"{c} $/h" for c in lv.columns]
     for lev in HOURS:
         lv[f"{lev} $ per million"] = lv[f"{lev} $/h"] / (RATE[lev] * 3600 / 1e6)
     show("Worker-node cost by demand level (reference workload, ready pods)", lv, ",.3f")
+
+    ag, cp = platform("agent"), platform("controlplane")
+    print("\n## PredictScale's own resource use (results/platform_usage.csv)\n")
+    print(f"- agent, in the customer's cluster: {ag.cpu_mean_m:.1f}m CPU and {ag.mem_mean_mib:.1f} MiB on average = "
+          f"${agent_month():.2f} per month (Assignment 2: ${A2_AGENT_MONTH}). By its CPU request of {ag.cpu_request} "
+          f"it would be ${node_share_month(float(ag.cpu_request.rstrip('m')), 0):.2f}.")
+    print(f"- control plane, one customer: {cp.cpu_mean_m:.1f}m CPU and {cp.mem_mean_mib:.1f} MiB on average, "
+          f"{cp.mem_max_mib:.1f} MiB at most")
+    print(f"- 60 such control planes: {60 * cp.cpu_mean_m / 1000:.2f} cores and {60 * cp.mem_max_mib / 1024:.1f} GiB, "
+          f"against {3 * USABLE_VCPU:.1f} usable vCPU and {3 * NODE_MEM_MIB // 1024} GiB on the provider's 3 nodes; "
+          f"by CPU request they need {60 * float(cp.cpu_request.rstrip('m')) / 1000:.1f} vCPU")
 
     rows = [{"customers": n, "revenue $": r, "cost $": c, "profit $": r - c}
             for n in (20, 30, 33, 45, 60) for r, c in [provider(n)]]
