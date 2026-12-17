@@ -8,8 +8,10 @@ the same reliability with fewer pods.
 Compared with the 50 % HPA, predictive used about 10 % more pod-hours. The design report estimated 24 % fewer, and
 that saving was **not reproduced**. When demand was not forecast, both the 50 % HPA and predictive failed requests.
 
-All traffic is synthetic and time is compressed 12x. There are 3 runs per policy on the surge day, and 2 each for the
-burst and failure scenarios.
+A fix for a known flaw in the fallback was also tested. It works as designed, but **it did not reduce failures**.
+
+All traffic is synthetic and time is compressed 12x. There are 3 runs per policy on the surge day. In the burst there
+are 4 predictive, 2 reactive and 2 fallback-fix runs, and the forecaster failure was run twice.
 
 Sources: `results/runs/*/` (timelines and request statistics), summarised by `python -m analysis.summary` into
 `results/summary.md` (means) and `results/per_run.csv` (single runs). Forecast errors are in
@@ -111,6 +113,11 @@ was not tested.
 | Reactive 2 (repeated) | 13.64 % | 2976.04 ms | 24 |
 | Predictive 1 | 8.32 % | 1517.50 ms | 14 |
 | Predictive 2 | 6.50 % | 2411.62 ms | 18 |
+| Predictive 3 | 7.36 % | 1406.30 ms | 9 |
+| Predictive 4 | 7.31 % | 1762.60 ms | 18 |
+
+Predictive 3 and 4 are later runs of the same policy on a newer control-plane build (`spike_predictive_cp05`), with
+different random traffic. Runs 1 and 2 use the same traffic for both policies.
 
 The reactive policy here is the 50 % HPA. The tuned HPA was not tested on the burst.
 
@@ -118,17 +125,18 @@ The first reactive run 2 was excluded and repeated. Its HPA ran with `minReplica
 predictive run, so it was not a pure reactive baseline. The repeated result is close to it (13.64 % against 13.93 %).
 The original data and the reason are in `results/runs_excluded/`.
 
-Both policies fail here. Predictive failed fewer requests (7.41 % against 17.22 % on average), but the timelines
+Both policies fail here. Predictive failed fewer requests (7.38 % on average over 4 runs, against
+17.22 % over 2), but the timelines
 do not show that the forecast caused this:
 
-* **The forecast fell at first.** It dropped from about 47 req/s to 13 (run 1) and 28 (run 2) during the burst.
+* **The forecast fell at first.** It dropped from about 47 req/s to 13 in run 1 and 28 in the others during the burst.
   The observed rate counts served requests, so it falls when pods are overloaded.
-* **The HPA reacted before the floor.** It asked for more pods 5 to 7 minutes into the burst. The floor rose after
-  15 minutes in run 1 and did not rise at all in run 2.
+* **The HPA reacted before the floor.** It asked for more pods 4 to 7 minutes into the burst. The floor rose after 15
+  to 20 minutes in runs 1, 3 and 4, and did not rise at all in run 2. It was never above what the HPA already wanted.
 * **Reactive run 1 was already in trouble.** The HPA had scaled down to 1 pod, too few for the normal load of about
   48 req/s, and 701 requests failed before the burst began. In the predictive runs the floor kept 3 pods.
 
-With two runs each, the difference could be chance. We do not have a confirmed explanation for it.
+With so few runs, the difference could be chance. We do not have a confirmed explanation for it.
 
 ### Known flaw: the fallback resets the floor when it is needed
 
@@ -140,8 +148,38 @@ When the rolling forecast error passes 25 %, the policy engine assumes the forec
 * **Surge-day predictive run 3:** the floor dropped from 9 to 1 at about 10:10, during the surge, and recovered
   about 7 minutes later. The HPA kept enough pods running, so no requests failed.
 
-A fix should hold the floor when demand is *above* the forecast. These results are from before any fix. The fix is
-merged, and runs with it are in progress. Their results are not in this document yet.
+### The fix did not reduce failures
+
+The fix holds the floor while demand is *above* the forecast. It is a separate variant (`hold`), and the default policy is
+unchanged. Each run uses the same traffic as the default run in the same row:
+
+| Burst | Failed, default | Failed, with fix | p95, default | p95, with fix |
+|---|---:|---:|---:|---:|
+| Run 1 | 8.32 % | 6.84 % | 1517.50 ms | 1811.19 ms |
+| Run 2 | 6.50 % | 12.45 % | 2411.62 ms | 2827.57 ms |
+
+One run improved and the other got worse, so there is **no evidence of a benefit**. The timelines show why:
+
+* **The fix did what it should.** The floor was no longer reset during the burst. It rose to 4 and 5 and was released
+  15 to 26 minutes after the burst ended.
+* **But it acted too late to matter.** The floor rose 17 minutes into the burst in run 1, and 6 minutes after it had ended
+  in run 2. The HPA had already asked for more pods by then, and at least 99 % of the failures had already happened.
+* **It has a cost afterwards.** In run 2 the held floor kept 5 pods running after the burst, where the default run
+  went back to 3.
+
+On the surge day the variant was run once (`predictive_hold`): 2 of 243,908 requests failed, with 45.12 pod-hours. Its
+overall p95 was low (47.70 ms), but p95 was above 300 ms for 10 minutes in a row at the start of the surge (09:54 to
+10:03), and two container restarts were recorded at 10:01 and 10:06. None of the three default runs had such a period. The fix was not
+active then, only briefly at 09:24-09:30, so this run does not show an effect of the fix in either direction. The 4
+minutes below capacity were at the start of the run, before the surge.
+
+The fix corrects the fallback logic, but the larger problem is that the forecast uses *served* requests, which fall when
+pods are overloaded. Measuring offered demand instead might help. This was not tested.
+
+### Which model was used in the burst
+
+The control plane picks the model with the lower recent error. In the four burst runs that recorded the choice, it used
+Holt-Winters for 18 % to 40 % of the whole run.
 
 ## Forecaster failure (control plane stopped at 09:30)
 
@@ -183,25 +221,33 @@ In every 50 % reactive, burst and failure run, ready pods fell to 0 for part of 
 existed. This makes the shortfall worse, because the remaining traffic has nowhere to go. It did not happen in the
 tuned, predictive or fixed runs on the surge day.
 
-We looked for the cause in separate tests **on a different machine**. They are not part of `results/`, there was only
-one run per setting (two for the original), and failure rates varied too much to compare. They used a reactive
-surge of 45 simulated minutes and read the pod events:
+**Cause.** The app answers health probes from the same single-threaded process as the requests, so overloaded pods answer
+too slowly. The five burst runs that recorded restarts all show the same order:
 
-| Probe settings | Time with 0 ready pods (wall clock) | Container restarts |
+| Burst run | All pods unready from | First container restart | Restarts by 12:06 |
+|---|---:|---:|---:|
+| Reactive 2 (repeated) | 11:47 | 11:51 | 7 |
+| Predictive 3 | 11:47 | 11:52 | 3 |
+| Predictive 4 | 11:47 | 11:51 | 10 |
+| With fix 1 | 11:46 | 11:51 | 4 |
+| With fix 2 | 11:47 | 11:52 | 7 |
+
+* **First, pods stop being ready.** This happened 1 to 2 minutes into the burst, with no restart yet. So the first drop is
+  not caused by restarts.
+* **Then containers restart,** about 5 minutes later (about 20 seconds of real time). That takes away more capacity.
+  The steady-demand, fixed and tuned runs that recorded restarts had none.
+
+**Separate tests on a different machine** point to the probes as the cause. They are not part of `results/`, there was
+only one run per setting (two for the original), and failure rates varied too much to compare. They used a reactive surge
+of 45 simulated minutes, and the pod events showed readiness timeouts first and liveness restarts after them:
+
+| Probe settings | Time with 0 ready pods (real time) | Container restarts |
 |---|---:|---|
 | Original (1 s timeout) | 31 s and 80 s | Yes |
 | Liveness relaxed | 1 s | No |
 | Liveness and readiness relaxed | 0 s | No |
 
-The 80 s run was disturbed by other jobs on that machine.
-
-* **First, readiness.** Overloaded pods answered the readiness probe too slowly and were taken out of service. At the
-  first drop to 0 no pod had restarted yet, but readiness timeouts were already logged.
-* **Then, liveness.** The liveness probe also timed out, so Kubernetes restarted the overloaded pods. That made the
-  outage longer.
-
-This supports the explanation but does not prove it for the runs in `results/`, where pod events were not saved. We also
-have not shown that relaxed probes reduce failed requests.
+The 80 s run was disturbed by other jobs on that machine. We have not shown that relaxed probes reduce failed requests.
 
 ## Limitations
 
@@ -209,10 +255,10 @@ have not shown that relaxed probes reduce failed requests.
   harder to forecast.
 * **Compressed time.** Kubernetes control loops do not speed up with the 12x clock. HPA delay is therefore longer
   in simulated time than on a real cluster, which favours the predictive policy.
-* **Few runs.** There are 2 or 3 per scenario, so we report no significance tests.
+* **Few runs.** There are 1 to 4 per scenario, so we report no significance tests.
 * **Two reactive settings.** Only CPU targets of 30 % and 50 % were tested, and the 30 % one not on the burst.
 * **CPU use is not available for every run.** It was recorded properly only from the follow-up runs onward (fixed 2 and
-  3, tuned 2 and 3, the repeated burst run and the demand-level runs). We therefore do not compare CPU use between
+  3, tuned 2 and 3, the repeated reactive burst run, the demand-level runs and all runs on the newer build). We therefore do not compare CPU use between
   predictive and the 50 % HPA.
 * **Small setup.** One stateless app, with pods of 200m CPU, on a local cluster that shares a laptop with the load
   generator.
