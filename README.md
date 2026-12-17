@@ -55,7 +55,7 @@ small pods, a single fixed-reserve run, 2-3 repetitions per scenario. See `docs/
 |---|---|
 | 3.1 Working system | `docs/demo.md` (live runbook), `docs/architecture.md` (components, design differences) |
 | 3.2 Deployment and resources | `docs/resources.md`, `results/platform_usage.md`, `docs/how-to-run.md` |
-| 3.3 Low / Normal / Peak experiment | `results/levels_table.md`, `results/levels_per_run.csv`, `docs/elasticity.md` (write-up, to be added) |
+| 3.3 Low / Normal / Peak experiment | `results/levels_table.md`, `results/levels_per_run.csv`, `docs/elasticity.md` (write-up) |
 | 3.4 Operational scenarios | `results/ops/` (rolling update, control-plane restart, node drain), `docs/operations.md` (to be added) |
 | 3.5 Economics | `docs/economics.md`, `analysis/cost.py` |
 | Experimental evidence | `results/` (per-run timelines, latency, agent/control-plane logs), `docs/results.md`, Grafana dashboard |
