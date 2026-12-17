@@ -1,0 +1,5 @@
+t,event
+90.0,delete control-plane pod
+90.58,"new control-plane pod ready (state is in memory, so it starts unconfigured)"
+180.01,re-initialise control plane
+181.19,control plane re-initialised
